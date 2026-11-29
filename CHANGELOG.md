@@ -1,6 +1,10 @@
 # Changelog
 
-## 未发布
+## 0.9.7 (2026-11-29)
+
+**设置面新增 S 档 star 底面标（参考 dsh-prime-memory）。** 卡片根部末尾渲染一行页脚：`v0.9.7 · 觉得好用？ ⭐ 去 GitHub 点个 Star · 💬 反馈建议 / 提 issue`。纯文字链接、无按钮无边框；文案自带 10 语（zh/en/ja/ko/fr/de/it/ru/es/pt），按 `documentElement.lang` 前缀自选，不依赖宿主 locale 服务。点过任一链接写 `dsh.star.preset-doctor.v2.dismissed=1` 收敛为中性仓库链接，旧 v1 脏键读到即清、不迁值。本仓为手维护 `lib/client.js`（无 client 源码/构建脚本），故内联实现而非走 `sync.mjs` 副本；`repos.json` 标 `variant:S / inline:true`。新增 `tests/star-foot.test.js`（5 格契约：版式 / 10 语 / 点过收敛 / 已点过 / 旧键清理），全套 226 测试绿。
+
+> 版本哨兵：本仓不走 sync 自动烘版本，`lib/client.js` 的 `STAR_VERSION` 与 package.json 手工同步，升版须同改两处。
 
 **家族兜底探针改判据：从「容器在不在」改成「我自己有没有座位」。**
 

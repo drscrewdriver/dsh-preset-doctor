@@ -1,13 +1,15 @@
 /**
- * star 底面标契约（S 档 v3 页脚，参考 dsh-prime-memory 的 star-row-copy）。
+ * star 底面标契约（S 档 v4 三动作描边胶囊）。
  *
- * 本仓 client 半边是手维护的 lib/client.js（无 build/无源码目录），star 逻辑内联
- * 在该文件内，故这里锁**行为**而非生成副本：
- *  - 两行页脚：行1 = v<版本> · 短问句 · star · [我已支持]；行2 = issue；
+ * 本仓 client 半边是手维护的 lib/client.js（无 build/无源码目录），v4 面板以
+ * _tools/star-row/gens/inline.star-panel.js 的规范块内联进来（__StarPanel.mount），
+ * 故这里锁**行为**而非生成副本：
+ *  - 两行页脚：行1 = v<版本> · 短问句 · ⭐ star 胶囊 · [我已支持] 胶囊；行2 = 💬 issue 胶囊；
+ *  - 三动作统一描边胶囊（.dsh-star-btn）：2 个 <a> + 1 个 <button>；
  *  - 10 语文案按 documentElement.lang 前缀自选；
- *  - 只有点「我已支持」→ 写 dsh.star.preset-doctor.v3.supported=1 并收敛成中性链接；
+ *  - 只有点「我已支持」→ 写 dsh.star.preset-doctor.v4.supported=1 并收敛成「仓库地址 + 💬 issue 胶囊」；
  *  - star / issue 只跳转不收敛；
- *  - 旧键（v2.dismissed / dismissed）读到即清、不迁值。
+ *  - 旧键（v3.supported / v2.dismissed / dismissed）加载即清、不迁值。
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -31,7 +33,10 @@ class El {
     this.listeners = {}
     this.parentNode = null
     this._id = ''
+    this.attrs = {}
   }
+  setAttribute(k, v) { this.attrs[k] = v }
+  getAttribute(k) { return this.attrs[k] }
   appendChild(n) { this.children.push(n); n.parentNode = this; return n }
   replaceChild(next, prev) {
     const i = this.children.indexOf(prev)
@@ -55,11 +60,6 @@ function allText(el, acc = []) {
   for (const c of el.children) allText(c, acc)
   return acc
 }
-function findByClass(el, cls, acc = []) {
-  if (el.className === cls) acc.push(el)
-  for (const c of el.children) findByClass(c, cls, acc)
-  return acc
-}
 function allLinks(el, acc = []) {
   if (el.tagName === 'a') acc.push(el)
   for (const c of el.children) allLinks(c, acc)
@@ -74,6 +74,7 @@ function mountFoot({ lang = 'zh-CN', store = new Map() } = {}) {
     head,
     createElement: (tag) => new El(tag),
     getElementById: (id) => head.children.find((n) => n.id === id) || null,
+    createElementNS: (ns, tag) => new El(tag),
   }
   const localStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
@@ -138,24 +139,40 @@ function mountFoot({ lang = 'zh-CN', store = new Map() } = {}) {
   return { foot, host, doc, store, head }
 }
 
-test('S 档 v3 页脚：两行含 版本/问句/star/我已支持 + issue 行', () => {
+/** class 串按空格切分后匹配（v4 胶囊用 "dsh-star-btn dsh-star-support" 双类）。 */
+function hasClass(el, cls) { return String(el.className || '').split(/\s+/).includes(cls) }
+function byClass(root, cls, acc = []) {
+  if (hasClass(root, cls)) acc.push(root)
+  for (const c of root.children) byClass(c, cls, acc)
+  return acc
+}
+function byTag(root, tag, acc = []) {
+  if (root.tagName === tag) acc.push(root)
+  for (const c of root.children) byTag(c, tag, acc)
+  return acc
+}
+const V4_KEY = 'dsh.star.preset-doctor.v4.supported'
+const OLD_KEYS = ['dsh.star.preset-doctor.v3.supported', 'dsh.star.preset-doctor.v2.dismissed', 'dsh.star.preset-doctor.dismissed']
+
+test('S 档 v4 页脚：两行 + 三动作统一描边胶囊（2×a + 1×button）', () => {
   const { foot } = mountFoot()
   assert.ok(foot, '必须渲染出页脚元素')
   assert.equal(foot.className, 'dsh-star-foot')
-  const lines = findByClass(foot, 'dsh-star-foot-line')
-  assert.equal(lines.length, 2, 'v3 应为两行页脚')
+  assert.equal(byClass(foot, 'dsh-star-foot-line').length, 2, 'v4 仍为两行页脚')
+  const btns = byClass(foot, 'dsh-star-btn')
+  assert.equal(btns.length, 3, '三动作应统一为描边胶囊 .dsh-star-btn')
+  assert.equal(byTag({ children: btns }, 'a').length, 2, '其中两个是 <a>（star / issue）')
+  const support = byClass(foot, 'dsh-star-support')
+  assert.equal(support.length, 1, '应有一个「我已支持」胶囊')
+  assert.equal(support[0].tagName, 'button', '「我已支持」是 <button>')
+  assert.ok(hasClass(support[0], 'dsh-star-btn'), '「我已支持」也必须是描边胶囊')
   const text = allText(foot).join(' ')
-  assert.match(text, /v0\.9\.8/)
-  assert.match(text, /觉得好用/)
-  // 行1：版本 · 问句 · star · [我已支持]；行2：issue
-  const support = findByClass(foot, 'dsh-star-support')
-  assert.equal(support.length, 1, '应有一个「我已支持」文字按钮')
+  assert.match(text, /v\d+\.\d+\.\d+/, '行1 应带版本号')
+  assert.match(text, /觉得好用/, '行1 应带短问句')
   const links = allLinks(foot)
-  const star = links.find((a) => /GitHub|Star|star/i.test(a.href) && !/issues/.test(a.href))
-  const issue = links.find((a) => /\/issues\/new$/.test(a.href))
-  assert.ok(star, '行1 应有 star 跳转链接')
-  assert.ok(issue, '行2 应有 issue 跳转链接')
-  assert.equal(star.target, '_blank')
+  assert.ok(links.find((a) => a.href === 'https://github.com/drscrewdriver/dsh-preset-doctor'), '行1 应有 star 跳转')
+  assert.ok(links.find((a) => /\/issues\/new$/.test(a.href)), '行2 应有 issue 跳转')
+  for (const a of links) assert.equal(a.target, '_blank')
 })
 
 test('10 语：按 documentElement.lang 前缀选文案', () => {
@@ -166,7 +183,7 @@ test('10 语：按 documentElement.lang 前缀选文案', () => {
     ['de-DE', 'Hilfreich?'],
     ['pt-BR', 'Achou útil?'],
     ['ru-RU', 'Полезно?'],
-    ['xx-YY', 'Finding it useful?'], // 未命中回退 en
+    ['xx-YY', 'Finding it useful?'],
   ]
   for (const [lang, ask] of cases) {
     const { foot } = mountFoot({ lang })
@@ -174,49 +191,48 @@ test('10 语：按 documentElement.lang 前缀选文案', () => {
   }
 })
 
-test('点 star / issue 链接 → 只跳转，不写键不收敛', () => {
+test('点 star / issue 胶囊 → 只跳转，不写键不收敛', () => {
   const store = new Map()
   const { foot, host } = mountFoot({ store })
   const links = allLinks(foot)
-  const star = links.find((a) => !/issues/.test(a.href))
-  const issue = links.find((a) => /\/issues\/new$/.test(a.href))
-  star.click()
-  issue.click()
-  assert.equal(store.has('dsh.star.preset-doctor.v3.supported'), false, '点链接不应写支持键')
+  links.find((a) => a.href === 'https://github.com/drscrewdriver/dsh-preset-doctor')
+  for (const a of links) a.click()
+  assert.equal(store.has(V4_KEY), false, '点链接不应写支持键')
   assert.equal(foot.className, 'dsh-star-foot', '点链接不应收敛')
   assert.equal(host.firstChild, foot)
 })
 
-test('点「我已支持」→ 写 v3.supported 键并收敛为中性链接', () => {
+test('点「我已支持」→ 写 v4.supported 并收敛为「仓库地址 + issue 胶囊」', () => {
   const store = new Map()
   const { foot, host } = mountFoot({ store })
-  const support = findByClass(foot, 'dsh-star-support')[0]
+  const support = byClass(foot, 'dsh-star-support')[0]
   assert.ok(support, '应存在「我已支持」按钮')
   support.click()
-  assert.equal(store.get('dsh.star.preset-doctor.v3.supported'), '1')
-  assert.equal(host.firstChild.className, 'dsh-star-foot-collapsed', '应收敛成 collapsed 盒')
-  const neutral = findByClass(host.firstChild, 'dsh-star-row')[0]
+  assert.equal(store.get(V4_KEY), '1', '应收敛键写成 v4.supported')
+  const collapsed = host.firstChild
+  assert.equal(collapsed.className, 'dsh-star-foot-collapsed', '应收敛成 collapsed 盒')
+  const neutral = byClass(collapsed, 'dsh-star-row')[0]
   assert.ok(neutral, '收敛态应保留中性仓库链接')
   assert.equal(neutral.href, 'https://github.com/drscrewdriver/dsh-preset-doctor')
+  assert.equal(byClass(collapsed, 'dsh-star-btn').length, 1, '收敛态只留一个 issue 胶囊')
+  assert.equal(byClass(collapsed, 'dsh-star-foot-line').length, 0, '收敛态不再有两行页脚')
 })
 
-test('已支持 → 直接渲染 collapsed 盒，不再出现页脚话术', () => {
-  const store = new Map([['dsh.star.preset-doctor.v3.supported', '1']])
+test('加载即清 v3/v2/v1 旧键，不迁值（旧 v3.supported=1 不算已支持）', () => {
+  const store = new Map(OLD_KEYS.map((k) => [k, '1']))
+  const { foot } = mountFoot({ store })
+  for (const k of OLD_KEYS) assert.equal(store.has(k), false, '旧键应被清掉: ' + k)
+  assert.equal(store.has(V4_KEY), false, '加载不应替用户写 v4 键')
+  assert.equal(foot.className, 'dsh-star-foot', '旧键不迁值 → 仍展开')
+})
+
+test('已支持态（v4.supported=1）直接给收敛态：仓库地址 + issue，无问句无确认钮', () => {
+  const store = new Map([[V4_KEY, '1']])
   const { foot } = mountFoot({ store })
   assert.equal(foot.className, 'dsh-star-foot-collapsed')
-  assert.equal(findByClass(foot, 'dsh-star-support').length, 0, '收敛态不再有支持按钮')
-  const neutral = findByClass(foot, 'dsh-star-row')[0]
-  assert.equal(neutral.textContent, 'drscrewdriver/dsh-preset-doctor')
-})
-
-test('旧 v2 / v1 键读到即清、不迁值', () => {
-  const store = new Map([
-    ['dsh.star.preset-doctor.v2.dismissed', '1'],
-    ['dsh.star.preset-doctor.dismissed', '1'],
-  ])
-  const { foot } = mountFoot({ store })
-  assert.equal(store.has('dsh.star.preset-doctor.v2.dismissed'), false, 'v2 旧键应被清除')
-  assert.equal(store.has('dsh.star.preset-doctor.dismissed'), false, 'v1 旧键应被清除')
-  assert.equal(store.has('dsh.star.preset-doctor.v3.supported'), false, '不迁值到 v3 键')
-  assert.equal(foot.className, 'dsh-star-foot', '旧键是脏数据，不应据此收敛')
+  assert.equal(byClass(foot, 'dsh-star-support').length, 0, '收敛态不应有「我已支持」')
+  assert.equal(byClass(foot, 'dsh-star-btn').length, 1, '收敛态只有一个 issue 胶囊')
+  const links = allLinks(foot)
+  assert.ok(links.find((a) => a.href === 'https://github.com/drscrewdriver/dsh-preset-doctor'))
+  assert.ok(links.find((a) => /\/issues\/new$/.test(a.href)))
 })

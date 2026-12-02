@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.9 (2026-12-02)
+
+**star 底面标升到 v4 并转正（0.9.9-rc.1 的正式版，代码与 rc.1 完全一致）。** 设置卡尾页脚从 v3 的「两行 + 下划线文字按钮」改为 v4 的「两行 + 三动作统一描边胶囊」：行1 = `v<版本> · 觉得好用？ · ⭐ 去 GitHub 点个 Star（胶囊） · [我已支持]（胶囊）`，行2 = `💬 反馈建议 / 提 issue（胶囊）`。三动作统一 `.dsh-star-btn`（2 个 `<a>` + 1 个 `<button>`）。
+
+- **收敛键换代**：只有点「我已支持」才写 `dsh.star.preset-doctor.v4.supported=1`，收敛成「仓库地址 + 💬 issue 胶囊」；⭐ / 💬 只跳转、不收敛。
+- **旧键不迁值**：加载即清 `v3.supported` / `v2.dismissed` / `dismissed` 三个旧键——v3 时代点过的用户不受影响，会重新看到一次 v4 页脚。
+- 文案仍自带 10 语（zh/en/ja/ko/fr/de/it/ru/es/pt），按 `documentElement.lang` 前缀自选。
+- 版本哨兵 `STAR_VERSION` 与 `package.json` 手工同步（本仓 `lib/client.js` 手维护、无构建链，不走 `sync.mjs` 副本），本次同烘 0.9.9。
+- 全套 227 测试绿（`tests/star-foot.test.js` 按 v4 契约锁定：两行结构 / 三胶囊 / 写 v4 键 / 旧键清理）。
+
+> 发布线：0.9.9-rc.1 保留在 npm 的 `rc` 标签上；0.9.9 正式版发布为 `latest`，并同步 `dsh-*` 线标签。
+
 ## 0.9.7 (2026-11-29)
 
 **设置面新增 S 档 star 底面标（参考 dsh-prime-memory）。** 卡片根部末尾渲染一行页脚：`v0.9.7 · 觉得好用？ ⭐ 去 GitHub 点个 Star · 💬 反馈建议 / 提 issue`。纯文字链接、无按钮无边框；文案自带 10 语（zh/en/ja/ko/fr/de/it/ru/es/pt），按 `documentElement.lang` 前缀自选，不依赖宿主 locale 服务。点过任一链接写 `dsh.star.preset-doctor.v2.dismissed=1` 收敛为中性仓库链接，旧 v1 脏键读到即清、不迁值。本仓为手维护 `lib/client.js`（无 client 源码/构建脚本），故内联实现而非走 `sync.mjs` 副本；`repos.json` 标 `variant:S / inline:true`。新增 `tests/star-foot.test.js`（5 格契约：版式 / 10 语 / 点过收敛 / 已点过 / 旧键清理），全套 226 测试绿。

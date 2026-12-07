@@ -59,7 +59,9 @@
     "test": "node --test",
     "lint": "eslint .",
     "smoke": "node scripts/smoke-real-home.mjs",
-    "table-build": "node tools/table-build.mjs"
+    "table-build": "node tools/table-build.mjs",
+    "check:version": "node scripts/star-version.mjs --check",
+    "prepack": "node scripts/star-version.mjs"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.18.4",

@@ -2,7 +2,7 @@
 # @bdd-anchor: isPresetRow
 # @bdd-anchor: isLegalTopEntry
 # @bdd-anchor: checkStruct
-# @bdd-hash: 80ba9e8bc6b5
+# @bdd-hash: dd66a3bf9181
 
 Feature: rules/struct
   作为本仓维护者

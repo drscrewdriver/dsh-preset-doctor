@@ -1,6 +1,6 @@
 # @bdd-source: src/rules/dup-id.js
 # @bdd-anchor: checkDupIds
-# @bdd-hash: eac39f45c377
+# @bdd-hash: 452ccb8ba865
 
 Feature: rules/dup-id
   作为本仓维护者

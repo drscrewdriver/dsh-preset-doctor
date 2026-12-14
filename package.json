@@ -56,12 +56,15 @@
     }
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test && node scripts/check-bdd-anchors.mjs",
     "lint": "eslint .",
     "smoke": "node scripts/smoke-real-home.mjs",
     "table-build": "node tools/table-build.mjs",
     "check:version": "node scripts/star-version.mjs --check",
-    "prepack": "node scripts/star-version.mjs"
+    "prepack": "node scripts/star-version.mjs",
+    "bdd:gen": "node scripts/gen-bdd-shadow.mjs --write",
+    "bdd:check": "node scripts/gen-bdd-shadow.mjs --check",
+    "test:shadow": "node scripts/test-shadow.mjs --check"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.18.4",
@@ -89,7 +92,8 @@
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
-    "locale"
+    "locale",
+    "bdd"
   ],
   "engines": {
     "node": "^22.19.0 || >=24.0.0",

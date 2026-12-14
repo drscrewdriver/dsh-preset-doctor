@@ -113,7 +113,7 @@ check('每个镜像存在且结构合法', () => {
     assert(anchors.length >= 1 && anchors.length <= 6, `${slice.mirror} 的锚点数应在 1..6`);
     assert(/^# @bdd-hash: [0-9a-f]{12}$/m.test(text), `${slice.mirror} 缺合法 @bdd-hash`);
     assert(/^Feature: .+$/m.test(text), `${slice.mirror} 缺 Feature`);
-    assert((text.match(/^  Scenario: /gm) ?? []).length >= 1, `${slice.mirror} 缺 Scenario`);
+    assert((text.match(/^ {2}Scenario: /gm) ?? []).length >= 1, `${slice.mirror} 缺 Scenario`);
   }
 });
 

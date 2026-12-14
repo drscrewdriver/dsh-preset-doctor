@@ -41,7 +41,6 @@ const flag = (name) => {
 const CHECK = has('--check');
 const INIT = has('--init');
 const ORPHANS = has('--orphans');
-const WRITE = has('--write') || (!CHECK && !INIT && !ORPHANS);
 const SCAN_EXT = new Set(['.ts', '.tsx', '.js', '.mjs']);
 
 function die(message) {

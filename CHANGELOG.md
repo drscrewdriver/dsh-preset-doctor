@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.41 — 2026-12-17
+
+- 版本知识账本补齐到 **0.3.0-rc.3**：新增 `dsh-0.3.0` 适配分支（hostRange `>=0.3.0-alpha.1`，endpoint/baseline `0.3.0-rc.3`，peer cordis 4.2.0）；`changes.json` 由 3 条扩到 20 条（exec-host 7 包改名 0.3.0-alpha.1、`dsh-tool-office`→`dsh-tool-document` 0.2.3-alpha.3、`dsh-office-to-pdf`→`dsh-office-kit` 0.2.2-rc.2、`dsh-tool-subagent` `backgroundMode`/`enableRunInBackground` 移除 0.2.1-alpha.2、`modelSelectionSettings`→`modelSelection` 0.2.2-alpha.2、python-ptc/working-directory 删除 0.2.3-alpha.1、model-label-1017 删除 0.2.2-alpha.2、rewind 删除 0.3.0-rc.1、**cua-bundle 删除 0.3.0-rc.2**、`list-agents` 子路径移除 0.2.2-alpha.2）。
+- 新增三类识别 + 自动修复：`R-SUBPATH-REMOVED`（子路径导出被移除，auto 删行；未登记 `R-PKG-SUBPATH-MISSING` report）、`R-PKG-REMOVED`（包被移除，auto 删行；组行 report）、`R-KEY-REMOVED`（配置键被移除，多键合并一条，逐键删除；`config` 为空一并删）。
+- 表结构：`loadTables` 新增 `subpathRemovals` / `configKeyRemovals` / `packageRemovals`；`mergeChanges` 支持新 kind；`config-key-rename` 支持 `pkgPartMatch`。
+- `component-map.json` 追加 `0.3.0-rc.3` 源（包 445 / 行 49，五源合并）；`preset-baseline.json` 补到 0.3.0-rc.3（31 快照）。
+- **0.3.0-rc.3 无新变更条目**：rc.2→rc.3 包结构零增删、子路径零移除（实测 `component-map` 包名集与 exports 差集均为空），`chat.patch.yml` 只**新增** `optional-working-directory-context`（`required:false`）与 `tool-registry-native`（`allow:[web_search,web_fetch]`）两行——新增不是「旧令牌失效」，按 append-only 纪律不追加 changes 条目。
+- 维护者工具：`component-map.mjs` 支持**多源**（`--repo` 可重复、一棵树 = 一个版本）与 `--merge`（按版本追加、历史条目原样保留）；`table-build.mjs --composition` 支持 `--merge-into`（切片窗口合并进既有基线，同名版本以既有为准）。此前表里「4 个源」只能靠人工并盘，现已可复现。
+- 测试：`tests/removals.test.js` 8 格（含 3 个真实形态 fixture 端到端）；新增 rc.3 真值 + 两个合并函数的历史不改写断言；全量 285 tests 绿；`bdd-ladder` 增 `src/rules/removed.js` 切片 0.9.41。
+
 ## 0.9.40 — 2026-12-13
 
 - 依赖上界放开：engines.dsh 抬到 <0.4.0-0（宿主 0.3.0-rc.1 可直接装载）。

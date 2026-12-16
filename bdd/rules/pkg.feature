@@ -1,6 +1,7 @@
 # @bdd-source: src/rules/pkg.js
+# @bdd-anchor: isGroupRow
 # @bdd-anchor: checkPackage
-# @bdd-hash: 5f83bd957726
+# @bdd-hash: 216f963349f3
 
 Feature: rules/pkg
   作为本仓维护者
@@ -9,7 +10,7 @@ Feature: rules/pkg
 
   Scenario: 【现状】rules/pkg 的导出面与锚点一致
     Given 源码文件 "src/rules/pkg.js" 存在于当前工作树
-    And 其导出面包含 `checkPackage`
+    And 其导出面包含 `isGroupRow`、`checkPackage`
     When 运行本仓门禁测试（含 bdd-anchors 核对）
     Then 镜像 bdd/rules/pkg.feature 的锚点与源码导出一一对应
 

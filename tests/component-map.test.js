@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import { loadComponentMap, componentFor, componentNameOf } from '../src/tables/load.js'
 import { classifyComposition } from '../src/rules/composition-drift.js'
 import { summarize, renderText } from '../src/report.js'
+import { mergeComponentMaps } from '../tools/component-map.mjs'
 import { parsePatchFile } from '../src/scan.js'
 import { baselineForVersion, loadBaseline } from '../src/tables/load.js'
 import { extractPresetRows, splitSpec, categorize, exportsHas } from '../tools/component-map.mjs'
@@ -21,11 +22,14 @@ const MAP = loadComponentMap()
 
 test('地图骨架：三源、包数、行数、分级齐全', () => {
   assert.equal(MAP.schemaVersion, 1)
-  assert.equal(MAP.sources.length, 3, '三个来源：repo + CLI 安装 + Desktop asar')
+  assert.ok(MAP.sources.length >= 3, '至少三个来源：repo + CLI 安装 + Desktop asar')
+  assert.ok(MAP.sources.some((s) => s.version === '0.3.0-rc.2'), '含 0.3.0-rc.2 数据')
   const versions = MAP.sources.map((s) => s.version)
   assert.ok(versions.every((v) => v && v !== 'cli' && v !== 'desktop'), `版本标签必须真实：${versions.join(',')}`)
   assert.ok(Object.keys(MAP.packages).length > 300, '包清单应覆盖整套官方包')
-  assert.equal(Object.keys(MAP.rows).length, 44, '官方四预设行集并集 44 行')
+  assert.ok(Object.keys(MAP.rows).length >= 44, '官方预设行集并集 >= 44 行')
+  assert.ok(MAP.rows['tool-document']?.avail['0.3.0-rc.2'] === true, '0.3.0-rc.2 有 tool-document 行')
+  assert.ok(MAP.rows['tool-subagent-list-agents']?.avail['0.2.2-rc.1'] === false, 'list-agents 旧行仍可查')
   for (const [cat, n] of Object.entries(MAP.categories)) assert.ok(n > 0, `分级 ${cat} 计数应 > 0`)
 })
 
@@ -153,4 +157,51 @@ test('classifyComposition：缺行带出包名（missingNames）', (t) => {
   const persona = c.rows.find((r) => r.id === 'persona')
   assert.equal(persona.name, '@deepseek-ai/dsh-persona')
   assert.equal(persona.cat, 'core')
+})
+
+test('真值：0.3.0-rc.2 组件地图（exec-host / tool-document / chat 预设）', () => {
+  const map = loadComponentMap()
+  assert.equal(map.rows['tool-document'].pkg, '@deepseek-ai/dsh-tool-document')
+  assert.equal(map.rows['tool-document'].avail['0.3.0-rc.2'], true)
+  assert.ok(map.sources.some((s) => s.version === '0.3.0-rc.2' && s.presetCount === 5))
+  const doc = map.packages['@deepseek-ai/dsh-tool-document']
+  assert.ok(doc?.v['0.3.0-rc.2'])
+})
+
+test('真值：0.3.0-rc.3 组件地图（聊天 preset 收紧 + 包结构零增删）', () => {
+  const map = loadComponentMap()
+  assert.ok(map.sources.some((s) => s.version === '0.3.0-rc.3' && s.presetCount === 5))
+  assert.equal(map.rows['tool-registry-native']?.avail['0.3.0-rc.3'], true)
+  assert.equal(map.rows['optional-working-directory-context']?.avail['0.3.0-rc.3'], true)
+  // rc.2 → rc.3 包结构零增删（同包名集合）
+  const rc2 = new Set(Object.keys(map.packages).filter((k) => map.packages[k]?.v?.['0.3.0-rc.2']))
+  const rc3 = new Set(Object.keys(map.packages).filter((k) => map.packages[k]?.v?.['0.3.0-rc.3']))
+  assert.deepEqual([...rc3].sort(), [...rc2].sort())
+})
+
+test('mergeComponentMaps：追加不改历史（旧版本条目原样保留）', () => {
+  const base = {
+    schemaVersion: 1,
+    note: 'b',
+    generatedAt: 'old',
+    sources: [{ kind: 'repo', label: 'a', version: '0.1.0-rc.1', packageCount: 1, presetCount: 1 }],
+    categories: { core: 1 },
+    packages: { '@deepseek-ai/dsh-a': { cat: 'core', v: { '0.1.0-rc.1': { version: '0.1.0-rc.1', exports: ['.'] } } } },
+    rows: { 'a-row': { pkg: '@deepseek-ai/dsh-a', cat: 'core', avail: { '0.1.0-rc.1': true } } },
+  }
+  const next = {
+    schemaVersion: 1,
+    note: 'n',
+    generatedAt: 'new',
+    sources: [{ kind: 'repo', label: 'b', version: '0.1.0-rc.2', packageCount: 1, presetCount: 1 }],
+    categories: { core: 1 },
+    packages: { '@deepseek-ai/dsh-a': { cat: 'core', v: { '0.1.0-rc.2': { version: '0.1.0-rc.2', exports: ['.', './x'] } } } },
+    rows: { 'a-row': { pkg: '@deepseek-ai/dsh-a', cat: 'core', avail: { '0.1.0-rc.2': true } } },
+  }
+  const m = mergeComponentMaps(base, next)
+  assert.deepEqual(m.packages['@deepseek-ai/dsh-a'].v['0.1.0-rc.1'], base.packages['@deepseek-ai/dsh-a'].v['0.1.0-rc.1'])
+  assert.deepEqual(m.packages['@deepseek-ai/dsh-a'].v['0.1.0-rc.2'].exports, ['.', './x'])
+  assert.equal(m.rows['a-row'].avail['0.1.0-rc.1'], true)
+  assert.equal(m.rows['a-row'].avail['0.1.0-rc.2'], true)
+  assert.deepEqual(m.sources.map((s) => s.version), ['0.1.0-rc.1', '0.1.0-rc.2'])
 })

@@ -13,6 +13,7 @@ import { spliceEdits } from './core.js'
 import { splitPersonaText } from '../rules/persona.js'
 import { stripDeadVars } from '../rules/dead-var.js'
 import { colOf, stringifyNode } from '../yaml-doc.js'
+import { deleteItemEdit } from './row-edit.js'
 
 function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -131,6 +132,42 @@ function rewriteRowSpan(row, src, rule) {
   return [{ start, end, text: lines.join('\n') + trailing, rule }]
 }
 
+/** 叶子行判定：非组行（group 标志/cordis:group/config 列表均拒绝自动删除）。 */
+function requireLeafRow(row, finding) {
+  if (!row?.node || !row.range) throw new Error('未找到目标行节点（文件可能已被外部修改），请重跑扫描')
+  const g = typeof row.node.get === 'function' ? row.node.get('group') : undefined
+  const isGroup =
+    finding.data?.group === true ||
+    row.name === 'cordis:group' ||
+    g === true ||
+    g?.value === true ||
+    (row.configNode != null && typeof row.configNode.get !== 'function' && Array.isArray(row.configNode.items))
+  if (isGroup) throw new Error('组行不自动删除（会连带子行），已转人工确认')
+}
+
+/** R-SUBPATH-REMOVED / R-PKG-REMOVED：删除整行（叶子行；区间外字节不动）。 */
+function planDeleteRow(finding, src) {
+  const [start, end] = finding.data.rowRange ?? []
+  const row = src.rows.find((r) => r.range && r.range[0] === start && r.range[1] === end)
+  if (!row?.node) throw new Error('未找到目标行节点（文件可能已被外部修改），请重跑扫描')
+  requireLeafRow(row, finding)
+  return [deleteItemEdit(src.text, row.node, finding.rule)]
+}
+
+/** R-KEY-REMOVED：逐键 delete；config 为空时连同 config 键一起删除；整行重排。 */
+function planKeyRemoved(finding, src) {
+  const { rowRange, keys } = finding.data
+  const [start, end] = rowRange ?? []
+  const row = src.rows.find((r) => r.range && r.range[0] === start && r.range[1] === end)
+  if (!row?.configNode) throw new Error('未找到目标行节点（文件可能已被外部修改），请重跑扫描')
+  for (const key of keys ?? []) {
+    if (row.configNode.get(key, true) === undefined) throw new Error(`config.${key} 已不存在（可能已修复）`)
+  }
+  for (const key of keys ?? []) row.configNode.delete(key)
+  if ((row.configNode.items ?? []).length === 0) row.node.delete('config')
+  return rewriteRowSpan(row, src, finding.rule)
+}
+
 /**
  * 把 auto 级 finding 规划为编辑。不支持自动修复的规则抛错（调用方计入 errors）。
  */
@@ -144,6 +181,11 @@ export function planEdit(finding, src) {
       return planKeyRename(finding, src)
     case 'R-DEAD-VAR':
       return planDeadVar(finding, src)
+    case 'R-SUBPATH-REMOVED':
+    case 'R-PKG-REMOVED':
+      return planDeleteRow(finding, src)
+    case 'R-KEY-REMOVED':
+      return planKeyRemoved(finding, src)
     default:
       throw new Error(`规则 ${finding.rule} 不支持自动修复`)
   }

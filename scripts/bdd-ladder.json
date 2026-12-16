@@ -5,8 +5,8 @@
   "package": "dsh-preset-doctor",
   "baseVersion": "0.9.10",
   "from": "0.9.11",
-  "to": "0.9.40",
-  "totalSlices": 30,
+  "to": "0.9.41",
+  "totalSlices": 31,
   "versionFiles": [
     "package.json",
     "dsh.plugin.json",
@@ -383,6 +383,18 @@
       "published": {
         "rc": true,
         "release": true
+      }
+    },
+    {
+      "index": 31,
+      "src": "src/rules/removed.js",
+      "mirror": "bdd/rules/removed.feature",
+      "version": "0.9.41",
+      "rcVersion": "0.9.41-rc.1",
+      "type": "B",
+      "published": {
+        "rc": false,
+        "release": false
       }
     }
   ],

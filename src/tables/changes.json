@@ -14,8 +14,13 @@
       "kind": "config-key-rename",
       "brokenIn": "0.1.3-alpha.2",
       "package": "@deepseek-ai/dsh-persona",
-      "from": ["text"],
-      "to": ["prefix", "suffix"],
+      "from": [
+        "text"
+      ],
+      "to": [
+        "prefix",
+        "suffix"
+      ],
       "valueRule": "persona.text.splitCwdSuffix",
       "source": "commit 40792330c0 (keep model persona prefix and place cwd in suffix)"
     },
@@ -25,6 +30,138 @@
       "variable": "cwd",
       "replacement": "ctx.workingDirectory",
       "source": "宿主 tag dsh-v0.2.1-alpha.2：system-prompt 不再注册 {{cwd}}（工作目录改由能力面提供），模板残留抛 unknown prompt variable 并拒载整条预设"
+    },
+    {
+      "kind": "config-key-removed",
+      "brokenIn": "0.2.1-alpha.2",
+      "package": "@deepseek-ai/dsh-tool-subagent",
+      "from": [
+        "backgroundMode",
+        "enableRunInBackground"
+      ],
+      "source": "guide docs/upgrade-guide/v0.2.1-alpha.1/subagent-activations；tag 实证：dsh-v0.2.1-alpha.1 src 含 4 处，alpha.2 起 0 处（schemastery 非严格 merge，残留键被忽略，按指南应删）"
+    },
+    {
+      "kind": "package-removed",
+      "brokenIn": "0.2.2-alpha.2",
+      "from": "@deepseek-ai/dsh-client-ui-deepseek-model-label-1017",
+      "source": "guide docs/upgrade-guide/v0.2.1-rc.2/model-badge-package-removal；tag 实证：0.2.1-rc.5 有，0.2.2-alpha.2 起无（49 tag 中首个缺失 tag）"
+    },
+    {
+      "kind": "subpath-removed",
+      "brokenIn": "0.2.2-alpha.2",
+      "package": "@deepseek-ai/dsh-tool-subagent-control",
+      "subpath": "list-agents",
+      "source": "guide docs/upgrade-guide/v0.2.1-rc.1/subagent-control-tools；tag 实证：0.2.1-rc.5 package.json exports 含 \"./list-agents\"，0.2.2-alpha.2 起不含"
+    },
+    {
+      "kind": "config-key-rename",
+      "brokenIn": "0.2.2-alpha.2",
+      "package": "@deepseek-ai/dsh-tool-subagent",
+      "from": [
+        "modelSelectionSettings"
+      ],
+      "to": [
+        "modelSelection"
+      ],
+      "pkgPartMatch": true,
+      "source": "guide docs/upgrade-guide/v0.2.1-rc.1/subagent-control-tools；tag 实证：0.2.1-rc.5 源码有 modelSelectionSettings，0.2.2-alpha.2 起改为 modelSelection+modelDiscovery"
+    },
+    {
+      "kind": "package-rename",
+      "brokenIn": "0.2.2-rc.2",
+      "from": "@deepseek-ai/dsh-office-to-pdf",
+      "to": "@deepseek-ai/dsh-office-kit",
+      "renameRowId": true,
+      "source": "guide docs/upgrade-guide/v0.2.2-alpha.3/office-kit-package；tag 实证：0.2.2-rc.1 有旧包，0.2.2-rc.2 起有 office-kit 无旧包"
+    },
+    {
+      "kind": "package-removed",
+      "brokenIn": "0.2.3-alpha.1",
+      "from": "@deepseek-ai/dsh-experimental-ptc-runtime-python",
+      "source": "guide docs/upgrade-guide/v0.2.2-rc.2/python-ptc-removal；tag 实证：0.2.2-rc.5 有，0.2.3-alpha.1 起无"
+    },
+    {
+      "kind": "package-removed",
+      "brokenIn": "0.2.3-alpha.1",
+      "from": "@deepseek-ai/dsh-tool-working-directory",
+      "source": "guide docs/upgrade-guide/v0.2.2-rc.3/working-directory-tool-removed；tag 实证：0.2.2-rc.5 有，0.2.3-alpha.1 起无；0.2.3-alpha.1 官方预设已移除 tool-working-directory 行"
+    },
+    {
+      "kind": "package-rename",
+      "brokenIn": "0.2.3-alpha.3",
+      "from": "@deepseek-ai/dsh-tool-office",
+      "to": "@deepseek-ai/dsh-tool-document",
+      "renameRowId": true,
+      "source": "guide docs/upgrade-guide/v0.2.3-alpha.2/office-tools-renamed-document；tag 实证：0.2.3-alpha.2 有旧包无新包，0.2.3-alpha.3 起反转（行 id tool-office→tool-document）"
+    },
+    {
+      "kind": "package-rename",
+      "brokenIn": "0.3.0-alpha.1",
+      "from": "@deepseek-ai/dsh-environment",
+      "to": "@deepseek-ai/dsh-exec-host",
+      "renameRowId": true,
+      "source": "guide docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename；tag 实证：0.2.3-alpha.4 旧在，0.3.0-alpha.1 新在旧无"
+    },
+    {
+      "kind": "package-rename",
+      "brokenIn": "0.3.0-alpha.1",
+      "from": "@deepseek-ai/dsh-environment-local",
+      "to": "@deepseek-ai/dsh-exec-host-local",
+      "renameRowId": true,
+      "source": "guide docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename；tag 实证同上"
+    },
+    {
+      "kind": "package-rename",
+      "brokenIn": "0.3.0-alpha.1",
+      "from": "@deepseek-ai/dsh-environment-ssh",
+      "to": "@deepseek-ai/dsh-exec-host-ssh",
+      "renameRowId": true,
+      "source": "guide docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename；tag 实证同上"
+    },
+    {
+      "kind": "package-rename",
+      "brokenIn": "0.3.0-alpha.1",
+      "from": "@deepseek-ai/dsh-environment-ssh-config",
+      "to": "@deepseek-ai/dsh-exec-host-ssh-config",
+      "renameRowId": true,
+      "source": "guide docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename；tag 实证同上"
+    },
+    {
+      "kind": "package-rename",
+      "brokenIn": "0.3.0-alpha.1",
+      "from": "@deepseek-ai/dsh-tool-environment",
+      "to": "@deepseek-ai/dsh-tool-exec-host",
+      "renameRowId": true,
+      "source": "guide docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename；tag 实证同上"
+    },
+    {
+      "kind": "package-rename",
+      "brokenIn": "0.3.0-alpha.1",
+      "from": "@deepseek-ai/dsh-client-ui-environment",
+      "to": "@deepseek-ai/dsh-client-ui-exec-host",
+      "renameRowId": true,
+      "source": "guide docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename；tag 实证同上"
+    },
+    {
+      "kind": "package-rename",
+      "brokenIn": "0.3.0-alpha.1",
+      "from": "@deepseek-ai/dsh-fs-env",
+      "to": "@deepseek-ai/dsh-fs-exec-host",
+      "renameRowId": true,
+      "source": "guide docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename；tag 实证同上"
+    },
+    {
+      "kind": "package-removed",
+      "brokenIn": "0.3.0-rc.1",
+      "from": "@deepseek-ai/dsh-client-ui-rewind",
+      "source": "guide docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed；tag 实证：0.3.0-alpha.1 有，0.3.0-rc.1 起无"
+    },
+    {
+      "kind": "package-removed",
+      "brokenIn": "0.3.0-rc.2",
+      "from": "@deepseek-ai/dsh-cua-bundle",
+      "source": "guide docs/upgrade-guide/v0.3.0-rc.2/cua-bundle-retired；tag 实证：0.3.0-rc.1 有，0.3.0-rc.2 起无（CUA 改由内置设置行 ui-cua 提供）"
     }
   ]
 }

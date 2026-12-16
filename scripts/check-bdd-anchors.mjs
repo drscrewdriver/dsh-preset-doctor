@@ -74,9 +74,11 @@ const rel = (p) => relative(ROOT, p).split('\\').join('/');
 check('manifest 与 src 目录 1:1，且版本号连续无重复', () => {
   const srcs = sourceFiles();
   assert(slices.length > 0, 'manifest has no slices');
+  // 1:1 以集合/排序后比较为准：ladder 只追加（新 src 追加新切片），不要求按路径字母序插队。
+  const sliceSrcs = slices.map((s) => s.src).sort((a, b) => a.localeCompare(b));
   assert(
-    slices.map((s) => s.src).join('\n') === srcs.join('\n'),
-    `manifest 切片顺序与 src 清单不一致（manifest ${slices.length} / src ${srcs.length}）`,
+    sliceSrcs.join('\n') === srcs.join('\n'),
+    `manifest 与 src 清单不是 1:1（manifest ${slices.length} / src ${srcs.length}：缺 ${srcs.filter((s) => !sliceSrcs.includes(s)).join(',') || '无'}；多 ${sliceSrcs.filter((s) => !srcs.includes(s)).join(',') || '无'}）`,
   );
   assert(slices.length === manifest.totalSlices, `totalSlices ${manifest.totalSlices} != ${slices.length}`);
   assert(slices[0].version === manifest.from, `from ${manifest.from} != 首片 ${slices[0].version}`);

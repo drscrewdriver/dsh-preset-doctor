@@ -21,6 +21,9 @@ Este plugin entrega esses fatos puramente mecânicos a código determinístico, 
 | R-KEY-RENAMED | `config.text` da `persona` (removido desde 0.1.3-alpha.2) | **Automático**: divide em `prefix` + `suffix` (linhas cwd independentes vão ao suffix, o resto ao prefix) |
 | R-LOCAL-PATH | `name` começando com `./`/`../` | **Automático**: reescreve para URL absoluta `file://`, marcando «API de plugin não verificada» |
 | R-PKG-MISSING | pacote irresolvível tanto na instalação em execução quanto no node_modules do profile, e ausente da tabela de migração | **Só relatório** (a substituir / b remover / c confirmar compatibilidade de terceiros) |
+| R-PKG-REMOVED | `package-removed` na tabela (ex.: `dsh-client-ui-rewind` desde 0.3.0-rc.1, `dsh-tool-working-directory`, `dsh-experimental-ptc-runtime-python`, `dsh-client-ui-deepseek-model-label-1017`) | **Automático**: remove a linha (linha folha); linhas de grupo só relatório |
+| R-SUBPATH-REMOVED | pacote existe mas o subcaminho exportado foi removido e `subpath-removed` está na tabela (ex.: `dsh-tool-subagent-control/list-agents` desde 0.2.2-alpha.2) | **Automático**: remove a linha; sem registro → R-PKG-SUBPATH-MISSING (só relatório) |
+| R-KEY-REMOVED | `config-key-removed` na tabela (ex.: `backgroundMode`/`enableRunInBackground` do `tool-subagent` desde 0.2.1-alpha.2) | **Automático**: remove as chaves (uma finding por linha); `config` vazio é removido |
 | R-DUP-ID | ids de linha duplicados no patch; o mesmo id de preset declarado duas vezes entre home/profile | **Só relatório** (não decide por você qual cópia excluir) |
 | R-ID-SHADOWED | id de preset igual ao de um preset embutido da instalação (desde 0.1.2-alpha.1 o shipped vence, a declaração não tem efeito) | **Só relatório** (cobertura intencional pode ser ignorada; recomenda-se id customizado) |
 | R-STRUCT / R-YAML | falta id/config/plugins, entradas não-insert, erros de sintaxe YAML | **Só relatório** |
@@ -59,7 +62,9 @@ A ferramenta escolhe sozinha o ramo de adaptação **pela versão do host em exe
 
 | Ramo | Faixa de host | baseline peer (vendor/cordis) | Destino | Formato de preset | Algoritmo |
 |---|---|---|---|---|---|
-| main (0.2.0) | ≥0.2.0-rc.1 | 4.0.4 | 0.2.0-rc.2 | patch declarativo | reparo por span de patch + migração L1+L2 de diretórios legados |
+| dsh-0.3.0 | ≥0.3.0-alpha.1 | 4.2.0 | 0.3.0-rc.2 | patch declarativo | span + migração L1+L2 + remoção de linha/chave |
+| dsh-0.2.1 | ≥0.2.1-rc.1 <0.3.0-alpha.1 | 4.0.5 | 0.2.1-rc.1 | patch declarativo | igual ao main |
+| main (0.2.0) | ≥0.2.0-rc.1 <0.2.1-rc.1 | 4.0.4 | 0.2.0-rc.2 | patch declarativo | reparo por span de patch + migração L1+L2 de diretórios legados |
 | dsh-0.1.7 | ≥0.1.7-alpha.1 <0.2.0-rc.1 | 4.0.4 | 0.1.7-rc.2 | patch declarativo | igual ao main (mesma tabela de eventos) |
 | dsh-0.1.5 | ≥0.1.5-alpha.1 <0.1.7-alpha.1 | 4.0.2 | 0.1.5-rc.3 | diretório (nativo) | não migra, não varre patch; reparo **no próprio arquivo** de diretório pelos tokens da tabela |
 | dsh-0.1.2 | ≥0.1.2-alpha.1 <0.1.5-alpha.1 | 4.0.2 | 0.1.2-rc.1 | diretório (nativo) | idem; sem eventos de quebra antes do destino → na prática só relatório |

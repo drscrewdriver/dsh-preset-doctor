@@ -57,7 +57,10 @@ test('分支解析：宿主版本 → 分支（范围连续拼接，无洞）', 
   assert.equal(branchById('dsh-0.2.1').endpoint, '0.2.1-rc.1')
   assert.equal(branchById('dsh-0.2.1').peer.version, '4.0.5')
   assert.equal(branchById('dsh-0.1.5').peer.version, '4.0.2')
-  assert.equal(loadBranches().length, 6)
+  assert.equal(loadBranches().length, 7)
+  assert.equal(branchForVersion('0.3.0-alpha.1')?.id, 'dsh-0.3.0')
+  assert.equal(branchForVersion('0.3.0-rc.2')?.id, 'dsh-0.3.0')
+  assert.equal(branchForVersion('0.2.1-rc.5')?.id, 'dsh-0.2.1')
 })
 
 test('semverSatisfies：预发布边界（0.1.7-alpha.1 归 0.1.7 线）', () => {
@@ -70,7 +73,7 @@ test('semverSatisfies：预发布边界（0.1.7-alpha.1 归 0.1.7 线）', () =>
 test('事件表按分支终点截断（算法档位的表基础）', () => {
   const main = loadTables({}).tables
   assert.ok(main.packageRenames.has('@deepseek-ai/dsh-workflow-worker-thread'))
-  assert.equal(main.configKeyRenames.length, 1)
+  assert.equal(main.configKeyRenames.length, 2, 'persona text + tool-subagent modelSelectionSettings')
 
   const b15 = loadTables({ eventsUpTo: '0.1.5-rc.3' }).tables
   assert.ok(!b15.packageRenames.has('@deepseek-ai/dsh-workflow-worker-thread'), 'rename F 断裂于 0.1.6-alpha.1，晚于 0.1.5 终点，不进表')

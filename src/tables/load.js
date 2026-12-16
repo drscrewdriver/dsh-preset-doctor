@@ -69,11 +69,13 @@ export function readUserChanges(home, warn = () => {}) {
 /** 合并：用户条目在前（同名 from 覆盖内置）。 */
 export function mergeChanges(builtinChanges, userChanges) {
   const keyOf = (c) =>
-    c.kind === 'config-key-rename'
+    c.kind === 'config-key-rename' || c.kind === 'config-key-removed'
       ? `${c.kind}:${c.package}:${(c.from ?? []).join(',')}`
       : c.kind === 'prompt-var-removed'
         ? `${c.kind}:${c.variable}`
-        : `${c.kind}:${c.from}`
+        : c.kind === 'subpath-removed'
+          ? `${c.kind}:${c.package}:${c.subpath}`
+          : `${c.kind}:${c.from}`
   const userKeys = new Set((userChanges ?? []).map(keyOf))
   return [...(userChanges ?? []), ...builtinChanges.filter((c) => !userKeys.has(keyOf(c)))].filter(
     (c, i, all) => all.findIndex((x) => keyOf(x) === keyOf(c)) === i,
@@ -177,6 +179,9 @@ export function loadTables({ home, warn, eventsUpTo } = {}) {
       packageRenames: resolveRenameChain(changes, w),
       configKeyRenames: changes.filter((c) => c.kind === 'config-key-rename'),
       deadPromptVars: changes.filter((c) => c.kind === 'prompt-var-removed'),
+      subpathRemovals: changes.filter((c) => c.kind === 'subpath-removed'),
+      configKeyRemovals: changes.filter((c) => c.kind === 'config-key-removed'),
+      packageRemovals: new Map(changes.filter((c) => c.kind === 'package-removed').map((c) => [c.from, c])),
       changes,
     },
     warnings,

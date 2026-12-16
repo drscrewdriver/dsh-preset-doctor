@@ -2,7 +2,7 @@
 # @bdd-anchor: CWD_LINE_RE
 # @bdd-anchor: checkConfigKeys
 # @bdd-anchor: splitPersonaText
-# @bdd-hash: b44e381fcf8c
+# @bdd-hash: 97e18a4a2ca9
 
 Feature: rules/persona
   作为本仓维护者

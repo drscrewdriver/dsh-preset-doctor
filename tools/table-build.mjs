@@ -13,7 +13,7 @@
  * 退出码：0=无提案；2=有提案；3=存在无法配对的增删（需人工考古）
  */
 import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { compareSemver } from '../src/tables/load.js'
 
 const PKG_REF_RE = /@deepseek-ai\/[A-Za-z0-9._/-]+/g
@@ -194,7 +194,7 @@ export function buildBaseline(repo, tags, show, list) {
 }
 
 function parseArgs(argv) {
-  const args = { repo: '.', from: '', to: '', json: false, composition: false, allTags: false, out: '' }
+  const args = { repo: '.', from: '', to: '', json: false, composition: false, allTags: false, out: '', mergeInto: '' }
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--repo') args.repo = argv[++i]
     else if (argv[i] === '--from') args.from = argv[++i]
@@ -203,6 +203,7 @@ function parseArgs(argv) {
     else if (argv[i] === '--composition') args.composition = true
     else if (argv[i] === '--all-tags') args.allTags = true
     else if (argv[i] === '--out') args.out = argv[++i]
+    else if (argv[i] === '--merge-into') args.mergeInto = argv[++i]
   }
   if (args.composition) {
     if (!args.allTags && !(args.from && args.to)) throw new Error('composition 模式需 --all-tags 或 --from/--to 限定 tag 范围')
@@ -219,15 +220,38 @@ function runComposition(args) {
         const v = t.replace(/^dsh-v/, '')
         return compareSemver(v, args.from.replace(/^dsh-v/, '')) >= 0 && compareSemver(v, args.to.replace(/^dsh-v/, '')) <= 0
       })
-  const baseline = buildBaseline(args.repo, tags, gitShow, gitListPresetFiles)
+  const fresh = buildBaseline(args.repo, tags, gitShow, gitListPresetFiles)
+  // --merge-into：把本次窗口的快照**追加**进既有基线（同版本以既有为准，不改历史）。
+  // 全量 --all-tags 在浅克隆上会缺版本，切片 + 合并才是可复现的增量姿势。
+  const baseline = args.mergeInto && existsSync(args.mergeInto)
+    ? mergeBaseline(JSON.parse(readFileSync(args.mergeInto, 'utf8')), fresh)
+    : fresh
   const json = JSON.stringify(baseline, null, 2) + '\n'
-  if (args.out) {
-    writeFileSync(args.out, json, 'utf8')
-    console.log(`baseline → ${args.out}（${baseline.snapshots.length} 个版本快照）`)
+  const target = args.out || args.mergeInto
+  if (target) {
+    writeFileSync(target, json, 'utf8')
+    console.log(`baseline → ${target}（${baseline.snapshots.length} 个版本快照${args.mergeInto ? '，合并模式' : ''}）`)
   } else {
     console.log(json)
   }
   return { status: baseline.snapshots.length ? 2 : 3, result: baseline }
+}
+
+/**
+ * 合并两份预设基线：按 version 去重并集，**既有版本优先**（历史快照不得被重跑改写）。
+ * @param {{snapshots?:Array<{version:string}>}} base
+ * @param {{snapshots?:Array<{version:string}>}} next
+ */
+export function mergeBaseline(base, next) {
+  const byVersion = new Map()
+  for (const s of next.snapshots ?? []) byVersion.set(s.version, s)
+  for (const s of base.snapshots ?? []) byVersion.set(s.version, s) // 既有覆盖同名版本
+  const snapshots = [...byVersion.values()].sort((a, b) => compareSemver(a.version, b.version))
+  return {
+    schemaVersion: Math.max(base.schemaVersion ?? 1, next.schemaVersion ?? 1),
+    note: next.note ?? base.note,
+    snapshots,
+  }
 }
 
 export function main(argv = process.argv.slice(2)) {

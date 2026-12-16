@@ -10,6 +10,8 @@
  *   /^\s*Your working directory is \{\{cwd\}\}\.?\s*$/m
  * 的行 → suffix，其余 → prefix；未命中 → 全部进 prefix，suffix 不写。
  */
+import { pkgPart } from '../pkg-resolve.js'
+
 export const CWD_LINE_RE = /^[ \t]*Your working directory is \{\{cwd\}\}\.?$/m
 
 /**
@@ -21,7 +23,8 @@ export function checkConfigKeys(row, tables) {
   const entries = tables.configKeyRenames ?? []
   const findings = []
   for (const entry of entries) {
-    if (row.name !== entry.package) continue
+    const rowPkg = pkgPart(row.name ?? '')
+    if (entry.pkgPartMatch ? rowPkg !== entry.package : row.name !== entry.package) continue
     const fromKey = entry.from?.[0]
     if (!fromKey) continue
     const textNode = row.configNode?.get?.(fromKey, true)

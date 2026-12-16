@@ -17,10 +17,13 @@ DSH 0.1.7 把预设机制从「`.agent-presets/<id>/` 目录扫描 + 双文件�
 | 规则 | 检测内容 | 处置 |
 |---|---|---|
 | R-LEGACY | 旧格式 `.agent-presets/<id>/` 目录（新机制下根本不注册） | **自动**迁移为 patch 声明（L1 结构变换 + L2 改名/路径改写一次到位） |
-| R-PKG-RENAMED | 引用包名命中迁移表（如 `dsh-workflow-worker-thread` → `dsh-workflow-ptc`） | **自动**替换包名 + 同步行 id |
+| R-PKG-RENAMED | 引用包名命中迁移表（如 `dsh-workflow-worker-thread` → `dsh-workflow-ptc`、`dsh-tool-office`→`dsh-tool-document`、exec-host 7 包、`dsh-tool-subagent` 行 id 同步） | **自动**替换包名 + 同步行 id |
 | R-KEY-RENAMED | `persona` 的 `config.text`（0.1.3-alpha.2 起移除） | **自动**拆为 `prefix` + `suffix`（独立 cwd 行进 suffix，其余进 prefix） |
 | R-LOCAL-PATH | `name` 以 `./`/`../` 开头 | **自动**改写为绝对 `file://` URL，并标记「插件 API 未验证」 |
 | R-PKG-MISSING | 包在运行安装/profile node_modules 均不可解析，且不在迁移表 | **只报告**（a 替换 / b 删除 / c 确认第三方兼容） |
+| R-PKG-REMOVED | 迁移表 `package-removed` 命中（如 `dsh-client-ui-rewind` 0.3.0-rc.1、`dsh-tool-working-directory`、`dsh-experimental-ptc-runtime-python`、`dsh-client-ui-deepseek-model-label-1017`） | **自动**删整行（叶子行）；组行只报告 |
+| R-SUBPATH-REMOVED | 包本体在但行引用子路径导出已移除且迁移表 `subpath-removed` 命中（如 `dsh-tool-subagent-control/list-agents`，0.2.2-alpha.2） | **自动**删整行（叶子行）；未登记则走 R-PKG-SUBPATH-MISSING 只报告 |
+| R-KEY-REMOVED | 迁移表 `config-key-removed` 命中（如 `tool-subagent` 的 `backgroundMode`/`enableRunInBackground`，0.2.1-alpha.2） | **自动**逐键删除（多键合并一条 finding）；`config` 为空一并删 |
 | R-DUP-ID | patch 内行 id 重复；同一预设 id 跨 home/profile 重复声明 | **只报告**（无法替你裁决删哪份） |
 | R-ID-SHADOWED | 预设 id 与安装内置预设同名（0.1.2-alpha.1 起 shipped 赢，声明不生效） | **只报告**（有意覆盖可忽略；推荐改自定义 id） |
 | R-STRUCT / R-YAML | 缺 id/config/plugins、非 insert 条目、YAML 语法错误 | **只报告** |
@@ -59,7 +62,9 @@ DSH 0.1.7 把预设机制从「`.agent-presets/<id>/` 目录扫描 + 双文件�
 
 | 分支 | 宿主范围 | peer 基线（vendor/cordis） | 处理终点 | 预设格式 | 算法档位 |
 |---|---|---|---|---|---|
-| main（0.2.0） | ≥0.2.0-rc.1 | 4.0.4 | 0.2.0-rc.2 | 声明式 patch | patch span 修复 + 遗留目录 L1+L2 迁移 |
+| dsh-0.3.0 | ≥0.3.0-alpha.1 | 4.2.0 | 0.3.0-rc.2 | 声明式 patch | patch span 修复 + 遗留目录 L1+L2 迁移 + 删行/删键 |
+| dsh-0.2.1 | ≥0.2.1-rc.1 <0.3.0-alpha.1 | 4.0.5 | 0.2.1-rc.1 | 声明式 patch | 同 main（0.2.1 线事件表） |
+| main（0.2.0） | ≥0.2.0-rc.1 <0.2.1-rc.1 | 4.0.4 | 0.2.0-rc.2 | 声明式 patch | patch span 修复 + 遗留目录 L1+L2 迁移 |
 | dsh-0.1.7 | ≥0.1.7-alpha.1 <0.2.0-rc.1 | 4.0.4 | 0.1.7-rc.2 | 声明式 patch | 同 main（事件表相同） |
 | dsh-0.1.5 | ≥0.1.5-alpha.1 <0.1.7-alpha.1 | 4.0.2 | 0.1.5-rc.3 | 目录（原生） | 不迁移、不扫 patch；目录内**就地修**表内令牌 |
 | dsh-0.1.2 | ≥0.1.2-alpha.1 <0.1.5-alpha.1 | 4.0.2 | 0.1.2-rc.1 | 目录（原生） | 同上；终点前无断裂事件 → 实际只报告 |
@@ -107,7 +112,7 @@ npm run table-build -- --repo <dsh 源码仓库> --from dsh-v0.1.5-rc.3 --to dsh
 | 1 | 宿主版本 + 生效 profile | 卡片顶部 `detectedVersion` 与来源（`import.meta.resolve` / `fs:` / `electron:`）；命令 `dsh --version` |
 | 2 | 三处落点是否还在 | `/preset-doctor scan` 报告顶部有「扫描源 N 处」，逐行 `[home] / [profile/<名>] / [legacy-dir]` 带文件与行数；缺哪层一目了然 |
 | 3 | 语法是否还合 | 同一次 `scan` 的 findings：`0 findings` 才说明落点与语法都对；出现 `R-LEGACY-*` = 还停在旧落点 |
-| 4 | 组件是否还在 | 卡面行徽章：新出现「宿主不提供」= 该版本删了包或子路径。实例：`0.2.2-rc.1` 拿掉了 `dsh-tool-subagent-control/list-agents`（`0.2.1-rc.5` 还有） |
+| 4 | 组件是否还在 | 卡面行徽章：新出现「宿主不提供」= 该版本删了包或子路径。实例：`0.2.2-rc.1` 拿掉了 `dsh-tool-subagent-control/list-agents`（`0.2.1-rc.5` 还有）；`dsh-tool-subagent` 的 `backgroundMode`/`enableRunInBackground` 自 `0.2.1-alpha.2` 起移除；`dsh-tool-office`→`dsh-tool-document`（0.2.3-alpha.3）、`dsh-office-to-pdf`→`dsh-office-kit`（0.2.2-rc.2）、exec-host 7 包（0.3.0-alpha.1） |
 | 5 | 官方组合是否漂移 | 卡面「缺官方行」会按参照预设列出少的行并标出该写哪个包，例：`+time-context` `+tool-schedule`、`-tool-subagent-codex` `-tool-ralph` |
 
 其中 2~5 全自动（启动扫描 + 卡片），1 与「官方 shipped 在哪」需要人看一眼。

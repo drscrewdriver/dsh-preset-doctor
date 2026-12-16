@@ -5,7 +5,7 @@
 # @bdd-anchor: BUILTIN_COMPONENT_MAP
 # @bdd-anchor: loadComponentMap
 # @bdd-anchor: componentFor
-# @bdd-hash: 4a396d39a628
+# @bdd-hash: 4a0b6f3fdfc5
 
 Feature: tables/load
   作为本仓维护者

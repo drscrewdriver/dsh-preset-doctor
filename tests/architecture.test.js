@@ -99,7 +99,8 @@ test('用户覆盖表：同名 from 覆盖内置；新条目追加生效', (t) =
     }),
   )
   const { tables, warnings } = loadTables({ home })
-  assert.equal(tables.packageRenames.size, 2, '同名覆盖不重复：' + warnings.join(';'))
+  const builtinRenames = BUILTIN_CHANGES.changes.filter((c) => c.kind === 'package-rename').length + 1
+  assert.equal(tables.packageRenames.size, builtinRenames, '同名覆盖不重复：' + warnings.join(';'))
   assert.equal(tables.packageRenames.get('@deepseek-ai/dsh-tool-web').to, '@deepseek-ai/dsh-tool-webfetch')
   assert.equal(tables.packageRenames.get('@deepseek-ai/dsh-workflow-worker-thread').to, '@deepseek-ai/dsh-workflow-ptc-custom')
 
@@ -120,7 +121,7 @@ test('用户覆盖表损坏 → 警告并回退内置表，不崩', (t) => {
   fs.mkdirSync(path.dirname(userTable), { recursive: true })
   fs.writeFileSync(userTable, '{ broken json')
   const { tables, warnings } = loadTables({ home })
-  assert.equal(tables.packageRenames.size, 1)
+  assert.equal(tables.packageRenames.size, BUILTIN_CHANGES.changes.filter((c) => c.kind === 'package-rename').length)
   assert.ok(warnings.some((w) => w.includes('用户迁移表解析失败')))
 })
 

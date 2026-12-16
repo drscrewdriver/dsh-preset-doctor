@@ -238,46 +238,63 @@ export function exportsHas(exportsKeys, sub) {
 }
 
 /**
- * 主流程：三源 → 地图。
- * @param {{repo?:string,cli?:string,asar?:string,version?:Record<string,string>}} opts
+ * 从一棵宿主源码树抽出一个 repo 源（包集合 + 声明式预设行集）。
+ *
+ * 抽成独立函数是因为**一棵树只能证明一个版本**：表里现有 4 个源（0.2.0-rc.2 /
+ * cli / asar / 0.3.0-rc.2）分别来自不同的检出，单 `--repo` 无法复现 → 见
+ * {@link mergeComponentMaps}。
+ * @param {string} repo 源码树根（含 packages/）
+ * @param {string} [version] 覆盖版本号（默认取 dsh-web-app 的 package.json version）
+ */
+export function collectRepoSource(repo, version) {
+  const pkgRoot = path.join(repo, 'packages')
+  const pkgs = new Map()
+  const walk = (dir, depth) => {
+    if (depth > 4) return
+    let ents
+    try {
+      ents = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const e of ents) {
+      if (!e.isDirectory() || e.name === 'node_modules' || e.name.startsWith('.')) continue
+      const full = path.join(dir, e.name)
+      if (fs.existsSync(path.join(full, 'package.json'))) {
+        try {
+          const pj = JSON.parse(fs.readFileSync(path.join(full, 'package.json'), 'utf8'))
+          if (pj.name) pkgs.set(pj.name, { version: pj.version ?? '', exports: Object.keys(pj.exports ?? {}), dir: full })
+        } catch {
+          /* skip */
+        }
+      }
+      walk(full, depth + 1)
+    }
+  }
+  walk(pkgRoot, 0)
+  const webApp = pkgs.get('@deepseek-ai/dsh-web-app')
+  return {
+    kind: 'repo',
+    label: repo,
+    version: version ?? webApp?.version ?? 'repo',
+    packages: pkgs,
+    presets: collectPresets(path.join(repo, 'packages', 'bundle', 'web-app', 'presets')),
+  }
+}
+
+/**
+ * 主流程：多源 → 地图。
+ *
+ * `repo` 单源保留兼容；`repos` 接管多棵宿主树（一棵树 = 一个版本），用来一次
+ * 成型多版本表——否则只能每版跑一次再手工并，`generatedAt`/`sources` 会互相覆盖。
+ * @param {{repo?:string,repos?:string[],cli?:string,asar?:string,version?:Record<string,string>}} opts
  */
 export function buildComponentMap(opts = {}) {
   const sources = [] // { kind, label, version, packageCount, presets: Map }
-  // —— repo ——
-  if (opts.repo) {
-    const pkgRoot = path.join(opts.repo, 'packages')
-    const pkgs = new Map()
-    const walk = (dir, depth) => {
-      if (depth > 4) return
-      let ents
-      try {
-        ents = fs.readdirSync(dir, { withFileTypes: true })
-      } catch {
-        return
-      }
-      for (const e of ents) {
-        if (!e.isDirectory() || e.name === 'node_modules' || e.name.startsWith('.')) continue
-        const full = path.join(dir, e.name)
-        if (fs.existsSync(path.join(full, 'package.json'))) {
-          try {
-            const pj = JSON.parse(fs.readFileSync(path.join(full, 'package.json'), 'utf8'))
-            if (pj.name) pkgs.set(pj.name, { version: pj.version ?? '', exports: Object.keys(pj.exports ?? {}), dir: full })
-          } catch {
-            /* skip */
-          }
-        }
-        walk(full, depth + 1)
-      }
-    }
-    walk(pkgRoot, 0)
-    const webApp = pkgs.get('@deepseek-ai/dsh-web-app')
-    sources.push({
-      kind: 'repo',
-      label: opts.repo,
-      version: opts.version?.repo ?? webApp?.version ?? 'repo',
-      packages: pkgs,
-      presets: collectPresets(path.join(opts.repo, 'packages', 'bundle', 'web-app', 'presets')),
-    })
+  // —— repo（可多棵） ——
+  const repos = [...(opts.repos ?? []), ...(opts.repo ? [opts.repo] : [])]
+  for (const repo of [...new Set(repos)]) {
+    sources.push(collectRepoSource(repo, opts.version?.[repo] ?? opts.version?.repo))
   }
   // —— CLI 安装 ——
   if (opts.cli) {
@@ -355,6 +372,57 @@ export function buildComponentMap(opts = {}) {
   }
 }
 
+/**
+ * 合并两份地图：**按版本追加，不改历史**。
+ *
+ * 语义（与 `preset-baseline.json` 的「追加不改历史」一致）：
+ * - `packages[].v` / `rows[].avail` 按版本键并集；`base` 已有同版本条目**保持不变**
+ *   （历史版本的行集是当时的事实，重跑不得改写）；
+ * - `sources` 按 version 去重并集，新源覆盖同 version 的旧源（同一版本的重新检出
+ *   应当替换旧描述）；
+ * - `categories` / `note` / `generatedAt` 由合并结果重算。
+ *
+ * @param {object} base 既有地图
+ * @param {object} next 本次生成的地图
+ */
+export function mergeComponentMaps(base, next) {
+  if (!base) return next
+  const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+  const packages = { ...(base.packages ?? {}) }
+  for (const [name, info] of Object.entries(next.packages ?? {})) {
+    const cur = packages[name]
+    if (!isObj(cur)) {
+      packages[name] = info
+      continue
+    }
+    packages[name] = { ...cur, ...info, v: { ...(cur.v ?? {}), ...(info.v ?? {}) } }
+  }
+  const rows = { ...(base.rows ?? {}) }
+  for (const [id, row] of Object.entries(next.rows ?? {})) {
+    const cur = rows[id]
+    if (!isObj(cur)) {
+      rows[id] = row
+      continue
+    }
+    const avail = { ...(cur.avail ?? {}), ...(row.avail ?? {}) }
+    const presets = { ...(cur.presets ?? {}), ...(row.presets ?? {}) }
+    rows[id] = { ...cur, ...row, avail, ...(Object.keys(presets).length ? { presets } : {}) }
+  }
+  const byVersion = new Map()
+  for (const s of [...(base.sources ?? []), ...(next.sources ?? [])]) byVersion.set(s.version, s)
+  return {
+    schemaVersion: Math.max(base.schemaVersion ?? 1, next.schemaVersion ?? 1),
+    generatedAt: new Date().toISOString(),
+    note: next.note ?? base.note,
+    sources: [...byVersion.values()],
+    categories: Object.values(packages).reduce((acc, info) => {
+      acc[info.cat] = (acc[info.cat] ?? 0) + 1
+      return acc
+    }, {}),
+    packages,
+    rows,
+  }
+}
 /** asar 内的 presets/*.patch.yml（文本文件，走同一个 asar reader）。 */
 function collectPresetsFromAsar(asarPath) {
   const out = new Map()
@@ -406,17 +474,24 @@ if (isMain) {
     return i >= 0 ? args[i + 1] : undefined
   }
   const auto = detectSources()
+  const all = (flag) => args.reduce((acc, a, i) => (a === flag && args[i + 1] ? [...acc, args[i + 1]] : acc), [])
+  const repos = args.includes('--no-repo')
+    ? []
+    : (all('--repo').length ? all('--repo') : [(fs.existsSync('e:/test/rewrite-agently/deepseek-harness/packages') ? 'e:/test/rewrite-agently/deepseek-harness' : auto.repo)].filter(Boolean))
   const opts = {
-    repo: args.includes('--no-repo') ? undefined : (arg('--repo') ?? (fs.existsSync('e:/test/rewrite-agently/deepseek-harness/packages') ? 'e:/test/rewrite-agently/deepseek-harness' : auto.repo)),
+    repos,
     cli: args.includes('--no-cli') ? undefined : (arg('--cli') ?? auto.cli),
     asar: args.includes('--no-asar') ? undefined : (arg('--asar') ?? auto.asar),
   }
-  const map = buildComponentMap(opts)
   const out = arg('--out') ?? DEFAULT_OUT
+  const fresh = buildComponentMap(opts)
+  // --merge：与既有 out 合并（按版本追加，不改历史），用于「一次只重生成最新版」的切片。
+  const merge = args.includes('--merge') && fs.existsSync(out)
+  const map = merge ? mergeComponentMaps(JSON.parse(fs.readFileSync(out, 'utf8')), fresh) : fresh
   fs.mkdirSync(path.dirname(out), { recursive: true })
   fs.writeFileSync(out, JSON.stringify(map, null, 2) + '\n', 'utf8')
   const bytes = fs.statSync(out).size
-  console.log(`写入 ${out}（${(bytes / 1024).toFixed(1)} KB）`)
+  console.log(`写入 ${out}（${(bytes / 1024).toFixed(1)} KB${merge ? '，合并模式' : ''}）`)
   console.log('来源:', map.sources.map((s) => `${s.kind}:${s.version}（包 ${s.packageCount} / 预设 ${s.presetCount}）`).join('  '))
   console.log('分级:', JSON.stringify(map.categories))
   console.log('行数:', Object.keys(map.rows).length)

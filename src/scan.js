@@ -14,6 +14,7 @@ import { YAMLMap, YAMLSeq } from 'yaml'
 import { isPresetRow, checkStruct, isLegalTopEntry } from './rules/struct.js'
 import { checkPackage } from './rules/pkg.js'
 import { checkConfigKeys } from './rules/persona.js'
+import { checkRemovedConfigKeys } from './rules/removed.js'
 import { checkDeadVars } from './rules/dead-var.js'
 import { checkLegacyDirs } from './rules/legacy.js'
 import { checkDupIds } from './rules/dup-id.js'
@@ -326,11 +327,13 @@ export function scanAll({ home, scanProfiles = true, migrateLegacy = true, resol
       findings.push(
         ...checkPackage(row, tables, {
           ...(resolvePkg ? { resolvePkg } : {}),
+          currentVersion: detected,
           // 目录时代相对路径相对预设目录解析，是当时的合法语义，不算失效
           ...(src.layer === 'legacy-dir' ? { localPathsLegal: true } : {}),
         }),
       )
       findings.push(...checkConfigKeys(row, tables))
+      findings.push(...checkRemovedConfigKeys(row, { tables, currentVersion: detected }))
       findings.push(...checkDeadVars(row, { tables, currentVersion: detected }))
     }
   }

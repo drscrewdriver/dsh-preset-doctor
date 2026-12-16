@@ -3,7 +3,7 @@
 # @bdd-anchor: mapDeclaredPresetIds
 # @bdd-anchor: parseDirComposition
 # @bdd-anchor: scanAll
-# @bdd-hash: 8c62f0531f16
+# @bdd-hash: 188963aa4b23
 
 Feature: scan
   作为本仓维护者

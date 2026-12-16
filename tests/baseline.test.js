@@ -58,3 +58,30 @@ test('branchForVersion: 0.2.1 命中 dsh-0.2.1，0.2.0 命中 main', () => {
   assert.equal(branchForVersion('0.2.0-rc.2', branches).id, 'main')
   assert.equal(branchForVersion('0.1.7-rc.2', branches).id, 'dsh-0.1.7')
 })
+
+test('rc.3 基线：chat 收紧到 web_search/web_fetch，且带两行新行', () => {
+  const b = baselineForVersion('0.3.0-rc.3')
+  assert.equal(b?.version, '0.3.0-rc.3')
+  for (const id of ['optional-working-directory-context', 'tool-registry-native']) {
+    assert.ok(b.presets.chat.includes(id), `chat 含 ${id}`)
+  }
+  // rc.2 快照不得被 rc.3 重跑改写（chat 当时没有这两行）
+  const rc2 = baselineForVersion('0.3.0-rc.2')
+  assert.ok(!rc2.presets.chat.includes('tool-registry-native'))
+})
+
+test('branch 0.3.0 终点已到 rc.3，且旧版本仍落同一分支', () => {
+  assert.equal(branchForVersion('0.3.0-rc.3')?.id, 'dsh-0.3.0')
+  assert.equal(branchForVersion('0.3.0-rc.2')?.id, 'dsh-0.3.0')
+  assert.equal(branchForVersion('0.3.0-alpha.1')?.id, 'dsh-0.3.0')
+})
+
+test('mergeBaseline：追加不改历史（同名版本以既有为准）', async () => {
+  const { mergeBaseline } = await import('../tools/table-build.mjs')
+  const base = { schemaVersion: 1, note: 'b', snapshots: [{ version: '0.1.0-rc.1', presets: { standard: ['a'] } }] }
+  const next = { schemaVersion: 1, note: 'n', snapshots: [{ version: '0.1.0-rc.1', presets: { standard: ['CHANGED'] } }, { version: '0.1.0-rc.2', presets: { standard: ['b'] } }] }
+  const m = mergeBaseline(base, next)
+  assert.deepEqual(m.snapshots.map((s) => s.version), ['0.1.0-rc.1', '0.1.0-rc.2'])
+  assert.deepEqual(m.snapshots[0].presets.standard, ['a'])
+  assert.deepEqual(m.snapshots[1].presets.standard, ['b'])
+})

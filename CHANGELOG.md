@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.9.42-rc.1 — 2026-12-27
+## 0.9.42 — 2026-12-27
+
+**正式版**：与 `0.9.42-rc.1` 同构建转正（代码一致，经 rc 通道验证）。
 
 - `src/tables/component-map.json` 追加 **`0.4.0-rc.1`** 源（`tools/component-map.mjs --repo <dsh-v0.4.0-rc.1 导出树> --no-cli --no-asar --merge`，六源合并）：rc.1 快照含 450 个包 / 5 个预设、行 41 → 合并后总表包 478 → **491**、行 49 → **50**。新增 13 个包：`dsh-client-commands`、`dsh-client-input-trigger`、`dsh-client-ui-code-viewer`、`dsh-progress-updates`、`dsh-client-ui-worktree`、`dsh-exec-host-policy`、`dsh-auxiliary-model`、`dsh-session-environment`、`dsh-session-search`、`dsh-session-search-sqlite`、`dsh-typert-api-extractor`、`dsh-util-text-detection`、`dsh-util-text-secrets`；新增 1 行 `progress-updates`（→ `dsh-progress-updates`）。历史 5 源的版本条目逐条比对 **0 改动**、无删除行/包。`changes.json` 未新增条目（本表是知识表，不改运行时判据）。
 - 同步抬 `engines.dsh` 与 `@deepseek-ai/dsh-client-ui-renderer` peer 上界（`<0.5.0-0`，P1 批量，见 0.4.0 适配记录）。

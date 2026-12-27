@@ -1,6 +1,6 @@
 {
   "name": "dsh-preset-doctor",
-  "version": "0.9.41",
+  "version": "0.9.42-rc.1",
   "description": "Preset doctor for DeepSeek Harness: auto-detects broken agent presets (legacy format, renamed packages, stale config keys) and mechanically repairs them to the current 0.1.7+ syntax, with backup, atomic writes and idempotence. Also validates preset prompt injections (dsh-preset-studio `注入/*.md`) exactly the way the injector reads them.",
   "type": "module",
   "license": "MIT",
@@ -72,7 +72,7 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.1 <5",
-    "@deepseek-ai/dsh-client-ui-renderer": ">=0.1.0-rc.2 <0.4.0-0"
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.1.0-rc.2 <0.5.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-client-ui-renderer": {
@@ -98,7 +98,7 @@
   ],
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.1.0-rc.2 <0.4.0-0"
+    "dsh": ">=0.1.0-rc.2 <0.5.0-0"
   },
   "keywords": [
     "deepseek-harness",

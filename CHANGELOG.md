@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.42-rc.1 — 2026-12-27
+
+- `src/tables/component-map.json` 追加 **`0.4.0-rc.1`** 源（`tools/component-map.mjs --repo <dsh-v0.4.0-rc.1 导出树> --no-cli --no-asar --merge`，六源合并）：rc.1 快照含 450 个包 / 5 个预设、行 41 → 合并后总表包 478 → **491**、行 49 → **50**。新增 13 个包：`dsh-client-commands`、`dsh-client-input-trigger`、`dsh-client-ui-code-viewer`、`dsh-progress-updates`、`dsh-client-ui-worktree`、`dsh-exec-host-policy`、`dsh-auxiliary-model`、`dsh-session-environment`、`dsh-session-search`、`dsh-session-search-sqlite`、`dsh-typert-api-extractor`、`dsh-util-text-detection`、`dsh-util-text-secrets`；新增 1 行 `progress-updates`（→ `dsh-progress-updates`）。历史 5 源的版本条目逐条比对 **0 改动**、无删除行/包。`changes.json` 未新增条目（本表是知识表，不改运行时判据）。
+- 同步抬 `engines.dsh` 与 `@deepseek-ai/dsh-client-ui-renderer` peer 上界（`<0.5.0-0`，P1 批量，见 0.4.0 适配记录）。
+- 验证：`npm test` 285/285 pass。
+
 ## 0.9.41 — 2026-12-17
 
 - 版本知识账本补齐到 **0.3.0-rc.3**：新增 `dsh-0.3.0` 适配分支（hostRange `>=0.3.0-alpha.1`，endpoint/baseline `0.3.0-rc.3`，peer cordis 4.2.0）；`changes.json` 由 3 条扩到 20 条（exec-host 7 包改名 0.3.0-alpha.1、`dsh-tool-office`→`dsh-tool-document` 0.2.3-alpha.3、`dsh-office-to-pdf`→`dsh-office-kit` 0.2.2-rc.2、`dsh-tool-subagent` `backgroundMode`/`enableRunInBackground` 移除 0.2.1-alpha.2、`modelSelectionSettings`→`modelSelection` 0.2.2-alpha.2、python-ptc/working-directory 删除 0.2.3-alpha.1、model-label-1017 删除 0.2.2-alpha.2、rewind 删除 0.3.0-rc.1、**cua-bundle 删除 0.3.0-rc.2**、`list-agents` 子路径移除 0.2.2-alpha.2）。
